@@ -1,7 +1,24 @@
 <script setup lang="ts">
+import { useResizeObserver } from '@vueuse/core';
+import { nextTick, onScopeDispose, shallowRef, useTemplateRef } from 'vue';
+
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
 definePage({ meta: { title: 'Projects' } });
+
+type Motion = 'reset' | 'snap' | 'show' | 'shrink';
+
+interface Glider {
+  top: number;
+  bottom: number;
+  motion: Motion;
+}
+
+const BAR_INSET = 14;
+const LEAVE_DELAY_MS = 60;
+const SHRINK_MS = 180;
+
+const MOTION_SCALE: Record<Motion, number> = { reset: 0, snap: 1, show: 1, shrink: 0 };
 
 const projects = [
   {
@@ -29,6 +46,66 @@ const projects = [
 ];
 
 const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
+
+const panel = useTemplateRef('panel');
+const glider = shallowRef<Glider | null>(null);
+
+let target: HTMLElement | null = null;
+let isShown = false;
+let hiddenAt = Number.NEGATIVE_INFINITY;
+let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function measure(row: HTMLElement, motion: Motion): Glider {
+  const height = panel.value?.clientHeight ?? 0;
+  const below = height - row.offsetTop - row.offsetHeight;
+  const length = row.offsetHeight - BAR_INSET * 2;
+  const inset = BAR_INSET + (length * (1 - MOTION_SCALE[motion])) / 2;
+
+  return { top: row.offsetTop + inset, bottom: below + inset, motion };
+}
+
+async function glideTo(row: HTMLElement) {
+  clearTimeout(leaveTimer);
+  if (isShown && row === target) return;
+
+  const isVisible = isShown || performance.now() - hiddenAt < SHRINK_MS;
+  target = row;
+  isShown = true;
+
+  if (!isVisible) {
+    glider.value = measure(row, 'reset');
+    await nextTick();
+    panel.value?.getBoundingClientRect();
+    if (!isShown || target !== row) return;
+  }
+
+  glider.value = measure(row, 'show');
+}
+
+function release() {
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(() => {
+    if (target === null) return;
+    isShown = false;
+    hiddenAt = performance.now();
+    glider.value = measure(target, 'shrink');
+  }, LEAVE_DELAY_MS);
+}
+
+function onPointerEnter(event: PointerEvent) {
+  glideTo(event.currentTarget as HTMLElement);
+}
+
+function onFocus(event: FocusEvent) {
+  const row = event.currentTarget as HTMLElement;
+  if (row.matches(':focus-visible')) glideTo(row);
+}
+
+useResizeObserver(panel, () => {
+  if (isShown && target !== null) glider.value = measure(target, 'snap');
+});
+
+onScopeDispose(() => clearTimeout(leaveTimer));
 </script>
 
 <template>
@@ -36,7 +113,14 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
     <h1 class="page-title animate">Projects</h1>
     <p class="page-subtitle animate">A collection of projects I have made and contributed to.</p>
 
-    <div class="project-panel animate">
+    <div ref="panel" class="project-panel animate">
+      <span
+        v-if="glider"
+        class="project-glider"
+        :class="glider.motion"
+        :style="{ top: `${glider.top}px`, bottom: `${glider.bottom}px` }"
+        aria-hidden="true"
+      ></span>
       <a
         v-for="(project, index) in projects"
         :key="project.repo"
@@ -45,8 +129,11 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
         :href="`https://github.com/${project.repo}`"
         target="_blank"
         rel="noopener noreferrer"
+        @pointerenter="onPointerEnter"
+        @pointerleave="release"
+        @focus="onFocus"
+        @blur="release"
       >
-        <span class="project-row-bar" aria-hidden="true"></span>
         <span class="project-row-inner">
           <img
             class="project-logo"
@@ -73,6 +160,7 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
 }
 
 .project-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -112,24 +200,38 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
   transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.project-row:hover .project-row-inner {
+.project-row:is(:hover, :focus-visible) .project-row-inner {
   transform: translateX(16px);
 }
 
-.project-row-bar {
+.project-glider {
+  --glide: 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+
   position: absolute;
-  left: -14px;
-  top: 14px;
-  bottom: 14px;
+  left: 18px;
   width: 3px;
   background: #ffffff;
   border-radius: 2px;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  pointer-events: none;
 }
 
-.project-row:hover .project-row-bar {
+.project-glider:is(.snap, .show) {
   opacity: 1;
+}
+
+.project-glider.show {
+  transition:
+    top var(--glide),
+    bottom var(--glide),
+    opacity 0.15s ease;
+}
+
+.project-glider.shrink {
+  transition:
+    top var(--glide),
+    bottom var(--glide),
+    opacity 0.18s ease-out;
 }
 
 .project-logo {
@@ -141,7 +243,7 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
   transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.project-row:hover .project-logo {
+.project-row:is(:hover, :focus-visible) .project-logo {
   transform: rotate(-8deg) scale(1.05);
 }
 
@@ -166,7 +268,7 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
   transition: color 0.3s ease;
 }
 
-.project-row:hover .project-desc {
+.project-row:is(:hover, :focus-visible) .project-desc {
   color: #cbd5e1;
 }
 
@@ -184,7 +286,7 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
     color 0.3s ease;
 }
 
-.project-row:hover .project-row-arrow {
+.project-row:is(:hover, :focus-visible) .project-row-arrow {
   color: #87cefa;
   opacity: 1;
   transform: translateX(0);
@@ -215,12 +317,12 @@ const owner = (repo: string) => repo.slice(0, repo.indexOf('/'));
     gap: 14px;
   }
 
-  .project-row:hover .project-row-inner {
+  .project-row:is(:hover, :focus-visible) .project-row-inner {
     transform: translateX(12px);
   }
 
-  .project-row-bar {
-    left: -10px;
+  .project-glider {
+    left: 8px;
   }
 
   .project-logo {
