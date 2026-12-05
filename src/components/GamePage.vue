@@ -144,17 +144,22 @@ const isTouch = useMediaQuery('(pointer: coarse)');
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(13, 13, 13, 0.72);
   border-radius: 16px;
+  backdrop-filter: blur(8px);
   animation: overlay-in 0.25s ease-out;
 }
 
-.overlay-msg > :not(.overlay-btn, .overlay-actions) {
+.overlay-msg > * {
   animation: overlay-content-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.05s backwards;
 }
 
 .overlay-msg > :nth-child(2) {
   animation-delay: 0.1s;
+}
+
+.overlay-msg > :nth-child(3) {
+  animation-delay: 0.15s;
 }
 
 .menu-title {
@@ -164,14 +169,32 @@ const isTouch = useMediaQuery('(pointer: coarse)');
 }
 
 .overlay-btn {
-  padding: 10px 20px;
+  min-width: 128px;
+  padding: 11px 22px;
+  font-size: 15px;
   font-weight: 700;
-  color: #000000;
-  text-transform: uppercase;
-  background: #ffffff;
-  border: none;
-  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
   cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.overlay-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.overlay-btn:active {
+  transform: scale(0.97);
+  transition-duration: 0.1s;
 }
 
 .overlay-actions {
