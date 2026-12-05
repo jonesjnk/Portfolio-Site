@@ -2,6 +2,8 @@ import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import { routes } from 'vue-router/auto-routes';
 
+import { jumpTo } from '@/lib/lenis';
+
 import App from './App.vue';
 
 import './styles/global.css';
@@ -22,7 +24,7 @@ declare module 'vue-router' {
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
+  scrollBehavior: (_to, _from, savedPosition) => jumpTo(savedPosition?.top ?? 0),
 });
 
 const app = createApp(App).use(router);

@@ -72,6 +72,15 @@ html {
   background: #436eb4;
 }
 
+html[data-cursor='dot'],
+html[data-cursor='dot'] * {
+  cursor: none !important;
+}
+
+html[data-cursor='dot'] :is(input, textarea) {
+  cursor: text !important;
+}
+
 body {
   color: #ffffff;
   font-family: var(--font-andika);

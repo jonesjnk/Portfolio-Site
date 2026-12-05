@@ -3,6 +3,8 @@ import { useWindowScroll } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
+import { lenis } from '@/lib/lenis';
+
 const links = [
   { path: '/projects', label: 'Projects' },
   { path: '/play', label: 'Arcade' },
@@ -26,7 +28,7 @@ watch(y, (now, previous) => {
 const isActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`);
 
 const scrollToTop = (path: string) => {
-  if (route.path === path) scrollTo({ top: 0, behavior: 'smooth' });
+  if (route.path === path) lenis.scrollTo(0);
 };
 </script>
 
