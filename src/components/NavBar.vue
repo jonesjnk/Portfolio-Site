@@ -3,8 +3,6 @@ import { useWindowScroll } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-import { lenis } from '@/lib/lenis';
-
 const links = [
   { path: '/projects', label: 'Projects' },
   { path: '/play', label: 'Arcade' },
@@ -26,22 +24,13 @@ watch(y, (now, previous) => {
 });
 
 const isActive = (path: string) => route.path === path || route.path.startsWith(`${path}/`);
-
-const scrollToTop = (path: string) => {
-  if (route.path === path) lenis.scrollTo(0);
-};
 </script>
 
 <template>
   <div class="nav-shell">
     <header class="main-header" :class="{ minimized: isMinimized, hidden: isHidden }">
       <div class="nav-left">
-        <RouterLink
-          class="nav-brand"
-          to="/"
-          aria-label="Jones Jankovic — Home"
-          @click="scrollToTop('/')"
-        >
+        <RouterLink class="nav-brand" to="/" aria-label="Jones Jankovic — Home">
           <span class="nav-name" aria-hidden="true">
             <span class="name-anchor-first">J</span>
             <span class="name-segment">
@@ -76,7 +65,6 @@ const scrollToTop = (path: string) => {
             class="glass-btn"
             :class="{ active: isActive(link.path) }"
             :to="link.path"
-            @click="scrollToTop(link.path)"
           >
             {{ link.label }}
           </RouterLink>

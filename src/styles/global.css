@@ -159,6 +159,19 @@ main {
   text-align: center;
 }
 
+.page-enter-active {
+  transition: opacity 0.28s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.page-leave-active {
+  transition: opacity 0.18s cubic-bezier(0.32, 0, 0.67, 0);
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
+
 .animate {
   animation: fade-in-up 0.7s cubic-bezier(0.33, 1, 0.68, 1) 0.05s both;
 }
