@@ -20,6 +20,7 @@ useTitle(() => (route.meta.title ? `${route.meta.title} • Jones Jankovic` : 'J
       <Transition
         name="page"
         mode="out-in"
+        type="transition"
         @before-leave="onBeforeLeave"
         @after-leave="onAfterLeave"
       >
