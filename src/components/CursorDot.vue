@@ -10,7 +10,7 @@ const NATIVE_SELECTOR = 'iframe, input, textarea';
 const HOVER_SCALE = 2.4;
 const MAX_FRAME_SECONDS = 0.05;
 
-const follow: SpringConfig = { stiffness: 420, damping: 32, mass: 0.5 };
+const follow: SpringConfig = { stiffness: 420, damping: 36, mass: 0.5 };
 
 const x = new Spring(follow);
 const y = new Spring(follow);
