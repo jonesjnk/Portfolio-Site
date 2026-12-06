@@ -8,15 +8,18 @@ import { Spring, type SpringConfig } from '@/lib/spring';
 const INTERACTIVE_SELECTOR = 'a[href], button:not(:disabled)';
 const TEXT_SELECTOR = 'input, textarea';
 const EMBED_SELECTOR = 'iframe';
-const HOVER_SCALE = 2.4;
+const DOT_SIZE = 8;
+const HOVER_SIZE = 20;
+const PRESS_SCALE = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
 
 const follow: SpringConfig = { stiffness: 420, damping: 36, mass: 0.5 };
 
 const x = new Spring(follow);
 const y = new Spring(follow);
-const scale = new Spring({ stiffness: 300, damping: 24, mass: 1 });
-const springs = [x, y, scale];
+const size = new Spring({ stiffness: 400, damping: 40, mass: 1 });
+const press = new Spring({ stiffness: 1600, damping: 80, mass: 1 }, 1);
+const springs = [x, y, size, press];
 
 const route = useRoute();
 const dot = useTemplateRef('dot');
@@ -29,7 +32,13 @@ const { pause, resume } = useRafFn(
   ({ delta }) => {
     const seconds = Math.min(delta / 1000, MAX_FRAME_SECONDS);
     for (const spring of springs) spring.step(seconds);
-    dot.value!.style.transform = `translate(${x.value}px, ${y.value}px) scale(${scale.value})`;
+
+    const diameter = size.value * press.value;
+    const { style } = dot.value!;
+    style.width = `${diameter}px`;
+    style.height = `${diameter}px`;
+    style.transform = `translate(${x.value - diameter / 2}px, ${y.value - diameter / 2}px)`;
+
     if (springs.every((spring) => spring.isResting)) pause();
   },
   { immediate: false },
@@ -38,22 +47,27 @@ const { pause, resume } = useRafFn(
 const matches = (target: EventTarget | null, selector: string) =>
   target instanceof Element && target.closest(selector) !== null;
 
-const scaleFor = (target: EventTarget | null) => {
+const sizeFor = (target: EventTarget | null) => {
   if (matches(target, TEXT_SELECTOR)) return 0;
-  if (matches(target, INTERACTIVE_SELECTOR)) return HOVER_SCALE;
-  return 1;
+  if (matches(target, INTERACTIVE_SELECTOR)) return HOVER_SIZE;
+  return DOT_SIZE;
+};
+
+const release = () => {
+  press.target = 1;
+  resume();
 };
 
 const park = () => {
   isInside = false;
-  scale.target = Math.min(scale.target, 1);
-  resume();
+  size.target = Math.min(size.target, DOT_SIZE);
+  release();
 };
 
 const hide = () => {
   isInside = false;
-  scale.target = 0;
-  resume();
+  size.target = 0;
+  release();
 };
 
 const track = (target: EventTarget | null) => {
@@ -61,7 +75,7 @@ const track = (target: EventTarget | null) => {
 
   isInside = true;
 
-  if (scale.isResting && scale.value === 0) {
+  if (size.isResting && size.value === 0) {
     x.snap(pointerX);
     y.snap(pointerY);
   } else {
@@ -69,7 +83,7 @@ const track = (target: EventTarget | null) => {
     y.target = pointerY;
   }
 
-  scale.target = scaleFor(target);
+  size.target = sizeFor(target);
   resume();
 };
 
@@ -88,6 +102,19 @@ useEventListener(
   },
   { passive: true },
 );
+
+useEventListener(
+  window,
+  'pointerdown',
+  (event: PointerEvent) => {
+    if (event.pointerType === 'touch' || event.button !== 0 || !isInside) return;
+    press.target = PRESS_SCALE;
+    resume();
+  },
+  { passive: true },
+);
+
+useEventListener(window, ['pointerup', 'pointercancel', 'blur'], release, { passive: true });
 
 useEventListener(document, 'pointerout', ({ relatedTarget }: PointerEvent) => {
   if (relatedTarget === null || matches(relatedTarget, EMBED_SELECTOR)) park();
@@ -116,12 +143,11 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   z-index: 10000;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  width: 0;
+  height: 0;
   border-radius: 50%;
   background: #ffffff;
-  transform: scale(0);
   pointer-events: none;
+  contain: strict;
 }
 </style>
