@@ -12,6 +12,7 @@ const DOT_SIZE = 8;
 const HOVER_SIZE = 20;
 const PRESS_SCALE = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
+const VIEW_BOX = `${-HOVER_SIZE / 2} ${-HOVER_SIZE / 2} ${HOVER_SIZE} ${HOVER_SIZE}`;
 
 const follow: SpringConfig = { stiffness: 420, damping: 36, mass: 0.5 };
 
@@ -23,6 +24,7 @@ const springs = [x, y, size, press];
 
 const route = useRoute();
 const dot = useTemplateRef('dot');
+const circle = useTemplateRef('circle');
 
 let pointerX = 0;
 let pointerY = 0;
@@ -33,11 +35,8 @@ const { pause, resume } = useRafFn(
     const seconds = Math.min(delta / 1000, MAX_FRAME_SECONDS);
     for (const spring of springs) spring.step(seconds);
 
-    const diameter = size.value * press.value;
-    const { style } = dot.value!;
-    style.width = `${diameter}px`;
-    style.height = `${diameter}px`;
-    style.transform = `translate(${x.value - diameter / 2}px, ${y.value - diameter / 2}px)`;
+    circle.value!.setAttribute('r', String((size.value * press.value) / 2));
+    dot.value!.style.transform = `translate(${x.value}px, ${y.value}px)`;
 
     if (springs.every((spring) => spring.isResting)) pause();
   },
@@ -134,7 +133,16 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
+  <svg
+    ref="dot"
+    class="cursor-dot"
+    :width="HOVER_SIZE"
+    :height="HOVER_SIZE"
+    :viewBox="VIEW_BOX"
+    aria-hidden="true"
+  >
+    <circle ref="circle" r="0" />
+  </svg>
 </template>
 
 <style scoped>
@@ -143,10 +151,8 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   z-index: 10000;
-  width: 0;
-  height: 0;
-  border-radius: 50%;
-  background: #ffffff;
+  translate: -50% -50%;
+  fill: #ffffff;
   pointer-events: none;
   contain: strict;
 }
