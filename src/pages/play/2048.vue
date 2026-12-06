@@ -27,10 +27,10 @@ const RESULT_DELAY_MS = 400;
 const HIGH_SCORE_KEY = '2048-best-score';
 
 const MOVES: { keys: string[]; vector: Point }[] = [
-  { keys: ['ArrowUp', 'w'], vector: { x: 0, y: -1 } },
-  { keys: ['ArrowRight', 'd'], vector: { x: 1, y: 0 } },
-  { keys: ['ArrowDown', 's'], vector: { x: 0, y: 1 } },
-  { keys: ['ArrowLeft', 'a'], vector: { x: -1, y: 0 } },
+  { keys: ['ArrowUp'], vector: { x: 0, y: -1 } },
+  { keys: ['ArrowRight'], vector: { x: 1, y: 0 } },
+  { keys: ['ArrowDown'], vector: { x: 0, y: 1 } },
+  { keys: ['ArrowLeft'], vector: { x: -1, y: 0 } },
 ];
 
 const range = (length: number) => Array.from({ length }, (_, index) => index);
@@ -167,7 +167,6 @@ for (const { keys, vector } of MOVES) {
     move(vector);
   });
 }
-useGameKey(['r'], resetGame);
 
 resetGame();
 
@@ -219,13 +218,7 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
           <div class="value high-score-value">{{ highScore }}</div>
         </div>
 
-        <GameControls
-          :controls="[
-            { action: 'Move Tiles', keys: ['↑', '↓', '←', '→'] },
-            { action: 'Alternative', keys: ['W', 'A', 'S', 'D'] },
-            { action: 'Restart', keys: ['R'] },
-          ]"
-        />
+        <GameControls :controls="[{ action: 'Move Tiles', keys: ['↑', '↓', '←', '→'] }]" />
       </div>
     </div>
   </GamePage>

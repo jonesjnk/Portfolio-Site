@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
           :controls="[
             { action: 'Left Paddle', keys: ['W', 'S'] },
             { action: 'Right Paddle', keys: ['↑', '↓'] },
-            { action: 'Pause', keys: ['Esc', 'P'] },
+            { action: 'Pause', keys: ['Esc'] },
           ]"
         />
       </div>

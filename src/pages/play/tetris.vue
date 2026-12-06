@@ -144,9 +144,9 @@ const KICKS_I: Kick[][] = [
 ];
 
 const HELD_KEYS: Record<HeldAction, string[]> = {
-  left: ['ArrowLeft', 'KeyA'],
-  right: ['ArrowRight', 'KeyD'],
-  softDrop: ['ArrowDown', 'KeyS'],
+  left: ['ArrowLeft'],
+  right: ['ArrowRight'],
+  softDrop: ['ArrowDown'],
 };
 
 const createRow = () => Array.from({ length: ARENA_WIDTH }, () => 0);
@@ -555,7 +555,7 @@ const whenPlaying = (action: () => void) => () => {
 };
 
 useGameKey(
-  ['ArrowUp', 'w'],
+  ['ArrowUp'],
   whenPlaying(() => playerRotate(1)),
 );
 useGameKey([' '], whenPlaying(playerHardDrop));
@@ -608,10 +608,9 @@ onMounted(() => {
           :controls="[
             { action: 'Move', keys: ['←', '↓', '→'] },
             { action: 'Rotate', keys: ['↑'] },
-            { action: 'Alternative', keys: ['A', 'S', 'D', 'W'] },
             { action: 'Hard Drop', keys: ['Space'] },
             { action: 'Hold', keys: ['C'] },
-            { action: 'Pause', keys: ['Esc', 'P'] },
+            { action: 'Pause', keys: ['Esc'] },
           ]"
         />
       </div>

@@ -3,7 +3,6 @@ import { onBeforeUnmount, reactive, ref } from 'vue';
 
 import GameControls from '@/components/GameControls.vue';
 import GamePage from '@/components/GamePage.vue';
-import { useGameKey } from '@/composables/useGameInput';
 
 definePage({ meta: { title: 'Connect 4' } });
 
@@ -156,8 +155,6 @@ function resetGame() {
   isProcessing.value = false;
 }
 
-useGameKey(['r'], resetGame);
-
 onBeforeUnmount(() => dropAnimation?.cancel());
 </script>
 
@@ -224,12 +221,7 @@ onBeforeUnmount(() => dropAnimation?.cancel());
           </div>
         </div>
 
-        <GameControls
-          :controls="[
-            { action: 'Drop Piece', keys: ['Click'] },
-            { action: 'Restart', keys: ['R'] },
-          ]"
-        />
+        <GameControls :controls="[{ action: 'Drop Piece', keys: ['Click'] }]" />
       </div>
     </div>
   </GamePage>

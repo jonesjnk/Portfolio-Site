@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef } 
 
 import GameControls from '@/components/GameControls.vue';
 import GamePage from '@/components/GamePage.vue';
-import { useGameKey, usePause } from '@/composables/useGameInput';
+import { usePause } from '@/composables/useGameInput';
 import { readSave, writeSave } from '@/lib/storage';
 
 definePage({ meta: { title: 'Minesweeper' } });
@@ -183,10 +183,6 @@ function startGame(nextLevel: Level) {
   status.value = 'playing';
 }
 
-function restart() {
-  if (status.value !== 'start') startGame(level.value);
-}
-
 function neighborsOf({ x, y }: Point) {
   return NEIGHBORS.flatMap(([dx, dy]) => grid[y + dy]?.[x + dx] ?? []);
 }
@@ -338,7 +334,6 @@ function togglePause() {
   else if (!isFirstClick) startTimer();
 }
 
-useGameKey(['r'], restart);
 usePause(togglePause, () => isPaused.value);
 
 showStartScreen();
@@ -399,7 +394,7 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
             {{ isNewBest ? 'New Best' : 'Time' }} · {{ formatTime(elapsed) }}
           </p>
           <div class="overlay-actions">
-            <button class="overlay-btn" type="button" @click="restart">Play Again</button>
+            <button class="overlay-btn" type="button" @click="startGame(level)">Play Again</button>
             <button class="overlay-btn" type="button" @click="showStartScreen">Change Level</button>
           </div>
         </div>
@@ -434,9 +429,7 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
           :controls="[
             { action: 'Reveal', keys: ['Click'] },
             { action: 'Flag', keys: ['Right Click'] },
-            { action: 'Clear Around', keys: ['Click Number'] },
-            { action: 'Pause', keys: ['Esc', 'P'] },
-            { action: 'Restart', keys: ['R'] },
+            { action: 'Pause', keys: ['Esc'] },
           ]"
         />
       </div>

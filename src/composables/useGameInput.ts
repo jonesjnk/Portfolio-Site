@@ -12,7 +12,7 @@ export function useGameKey(keys: string[], handler: (event: KeyboardEvent) => vo
 }
 
 export function usePause(togglePause: () => void, isPaused: () => boolean) {
-  useGameKey(['Escape', 'p'], (event) => {
+  useGameKey(['Escape'], (event) => {
     event.preventDefault();
     togglePause();
   });

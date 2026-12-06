@@ -451,7 +451,7 @@ function jump() {
 }
 
 usePause(togglePause, () => isPaused.value);
-useGameKey([' ', 'ArrowUp', 'w'], (event) => {
+useGameKey([' ', 'ArrowUp'], (event) => {
   event.preventDefault();
   jump();
 });
@@ -485,8 +485,8 @@ onMounted(() => {
         <GameControls
           :controls="[
             { action: 'Jump', keys: ['Click'] },
-            { action: 'Alternative', keys: ['Space', '↑', 'W'] },
-            { action: 'Pause', keys: ['Esc', 'P'] },
+            { action: 'Alternative', keys: ['Space', '↑'] },
+            { action: 'Pause', keys: ['Esc'] },
           ]"
         />
       </div>
