@@ -247,7 +247,7 @@ const cueOpacity = computed(() =>
 
 <style scoped>
 :global(main:has(.home)) {
-  padding-top: 74px;
+  padding-top: 0;
 }
 
 .home {
@@ -260,11 +260,12 @@ const cueOpacity = computed(() =>
 .above-fold {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
   gap: 20px;
   width: 100%;
-  min-height: calc(100svh - 74px);
-  padding: 4px 40px 0;
+  min-height: 100svh;
+  padding: 74px 40px;
 }
 
 .hero-block {
@@ -343,7 +344,7 @@ const cueOpacity = computed(() =>
   display: flex;
   justify-content: center;
   width: min(100%, 900px);
-  margin: -18px 0 8px;
+  margin: -18px 0 20px;
   animation-delay: 0.1s;
 }
 
@@ -584,7 +585,7 @@ const cueOpacity = computed(() =>
 
 @media (width <= 720px) {
   .above-fold {
-    padding: 32px 20px 16px;
+    padding-inline: 20px;
   }
 
   .avatar-wrap {
