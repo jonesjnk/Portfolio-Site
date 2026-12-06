@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useEventListener, useRafFn } from '@vueuse/core';
-import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { Spring, type SpringConfig } from '@/lib/spring';
 
 const INTERACTIVE_SELECTOR = 'a[href], button:not(:disabled)';
-const NATIVE_SELECTOR = 'iframe, input, textarea';
+const TEXT_SELECTOR = 'input, textarea';
+const EMBED_SELECTOR = 'iframe';
 const HOVER_SCALE = 2.4;
 const MAX_FRAME_SECONDS = 0.05;
 
@@ -14,25 +15,21 @@ const follow: SpringConfig = { stiffness: 420, damping: 36, mass: 0.5 };
 
 const x = new Spring(follow);
 const y = new Spring(follow);
-const scale = new Spring({ stiffness: 300, damping: 24, mass: 1 }, 1);
+const scale = new Spring({ stiffness: 300, damping: 24, mass: 1 });
 const springs = [x, y, scale];
 
 const route = useRoute();
 const dot = useTemplateRef('dot');
-const isVisible = ref(false);
 
 let pointerX = 0;
 let pointerY = 0;
-
-const render = () => {
-  dot.value!.style.transform = `translate(${x.value}px, ${y.value}px) scale(${scale.value})`;
-};
+let isInside = false;
 
 const { pause, resume } = useRafFn(
   ({ delta }) => {
     const seconds = Math.min(delta / 1000, MAX_FRAME_SECONDS);
     for (const spring of springs) spring.step(seconds);
-    render();
+    dot.value!.style.transform = `translate(${x.value}px, ${y.value}px) scale(${scale.value})`;
     if (springs.every((spring) => spring.isResting)) pause();
   },
   { immediate: false },
@@ -41,32 +38,43 @@ const { pause, resume } = useRafFn(
 const matches = (target: EventTarget | null, selector: string) =>
   target instanceof Element && target.closest(selector) !== null;
 
+const scaleFor = (target: EventTarget | null) => {
+  if (matches(target, TEXT_SELECTOR)) return 0;
+  if (matches(target, INTERACTIVE_SELECTOR)) return HOVER_SCALE;
+  return 1;
+};
+
+const park = () => {
+  isInside = false;
+  scale.target = Math.min(scale.target, 1);
+  resume();
+};
+
 const hide = () => {
-  isVisible.value = false;
-  pause();
+  isInside = false;
+  scale.target = 0;
+  resume();
 };
 
 const track = (target: EventTarget | null) => {
-  if (matches(target, NATIVE_SELECTOR)) return hide();
+  if (matches(target, EMBED_SELECTOR)) return park();
 
-  scale.target = matches(target, INTERACTIVE_SELECTOR) ? HOVER_SCALE : 1;
+  isInside = true;
 
-  if (isVisible.value) {
+  if (scale.isResting && scale.value === 0) {
+    x.snap(pointerX);
+    y.snap(pointerY);
+  } else {
     x.target = pointerX;
     y.target = pointerY;
-    resume();
-    return;
   }
 
-  x.snap(pointerX);
-  y.snap(pointerY);
-  scale.snap();
-  render();
-  isVisible.value = true;
+  scale.target = scaleFor(target);
+  resume();
 };
 
 const retrack = () => {
-  if (isVisible.value) track(document.elementFromPoint(pointerX, pointerY));
+  if (isInside) track(document.elementFromPoint(pointerX, pointerY));
 };
 
 useEventListener(
@@ -82,7 +90,7 @@ useEventListener(
 );
 
 useEventListener(document, 'pointerout', ({ relatedTarget }: PointerEvent) => {
-  if (relatedTarget === null || matches(relatedTarget, NATIVE_SELECTOR)) hide();
+  if (relatedTarget === null || matches(relatedTarget, EMBED_SELECTOR)) park();
 });
 
 useEventListener(window, 'scroll', retrack, { passive: true });
@@ -99,7 +107,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="dot" class="cursor-dot" :class="{ visible: isVisible }" aria-hidden="true"></div>
+  <div ref="dot" class="cursor-dot" aria-hidden="true"></div>
 </template>
 
 <style scoped>
@@ -113,12 +121,7 @@ onUnmounted(() => {
   margin: -4px 0 0 -4px;
   border-radius: 50%;
   background: #ffffff;
-  opacity: 0;
+  transform: scale(0);
   pointer-events: none;
-  transition: opacity 0.2s ease;
-}
-
-.cursor-dot.visible {
-  opacity: 1;
 }
 </style>
