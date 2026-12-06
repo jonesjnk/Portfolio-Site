@@ -272,6 +272,19 @@ watch(
             decoding="sync"
             @error="hasCoverError = true"
           />
+          <span class="pill-eq" aria-hidden="true">
+            <svg class="pill-eq-bars" viewBox="-5 -9 10 18" width="10" height="18">
+              <line
+                v-for="x in [-4, 0, 4]"
+                :key="x"
+                class="pill-eq-bar"
+                :x1="x"
+                y1="-8"
+                :x2="x"
+                y2="8"
+              />
+            </svg>
+          </span>
           <span class="pill-pause" aria-hidden="true">
             <svg viewBox="0 0 16 16" width="22" height="22">
               <rect x="3" y="2" width="3.5" height="12" rx="1" />
@@ -392,6 +405,48 @@ watch(
   animation-play-state: paused;
 }
 
+.pill-eq {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.42), transparent 72%);
+  transition: opacity 0.2s ease;
+}
+
+.pill-eq-bars {
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+}
+
+.pill-eq-bar {
+  stroke: #f4f7fb;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transform: scaleY(0.25);
+  animation: eq-side 1.15s ease-in-out -0.4s infinite alternate;
+}
+
+.pill-eq-bar:nth-child(2) {
+  animation: eq-middle 0.95s ease-in-out -0.7s infinite alternate;
+}
+
+.pill-eq-bar:nth-child(3) {
+  animation-duration: 1.4s;
+  animation-delay: -0.2s;
+}
+
+.paused .pill-eq,
+.stopped .pill-eq {
+  opacity: 0;
+}
+
+.paused .pill-eq-bar,
+.stopped .pill-eq-bar {
+  animation-play-state: paused;
+}
+
 .pill-pause {
   position: absolute;
   inset: 0;
@@ -497,6 +552,42 @@ watch(
 @keyframes track-progress {
   to {
     transform: translateX(0);
+  }
+}
+
+@keyframes eq-side {
+  0% {
+    transform: scaleY(0.25);
+  }
+
+  35% {
+    transform: scaleY(0.625);
+  }
+
+  65% {
+    transform: scaleY(0.375);
+  }
+
+  100% {
+    transform: scaleY(0.5625);
+  }
+}
+
+@keyframes eq-middle {
+  0% {
+    transform: scaleY(0.6875);
+  }
+
+  35% {
+    transform: scaleY(1);
+  }
+
+  65% {
+    transform: scaleY(0.75);
+  }
+
+  100% {
+    transform: scaleY(0.9375);
   }
 }
 
