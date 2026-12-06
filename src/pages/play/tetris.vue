@@ -577,7 +577,7 @@ onMounted(() => {
       <div class="left-section">
         <canvas ref="canvas" class="game-canvas"></canvas>
         <div v-if="status === 'over'" class="overlay-msg">
-          <h2 class="menu-title">Game Over</h2>
+          <h2 class="menu-title outcome-title">Game Over</h2>
           <button class="overlay-btn" type="button" @click="resetGame">Play Again</button>
         </div>
         <div v-else-if="isPaused" class="overlay-msg">

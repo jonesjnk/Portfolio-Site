@@ -388,7 +388,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div v-else-if="status === 'over'" class="overlay-msg">
-          <h2 class="menu-title">Game Over</h2>
+          <h2 class="menu-title outcome-title">Game Over</h2>
           <p class="outcome-detail">{{ outcome }}</p>
           <button class="overlay-btn" type="button" @click="showStartScreen">Play Again</button>
         </div>

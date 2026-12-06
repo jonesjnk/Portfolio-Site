@@ -84,7 +84,6 @@ const status = ref<'start' | 'playing' | 'ending' | 'over'>('start');
 const level = ref<Level>('medium');
 const cells = shallowRef<Cell[]>([]);
 const isWon = ref(false);
-const isNewBest = ref(false);
 const isPaused = ref(false);
 const flagsPlaced = ref(0);
 const best = ref(0);
@@ -168,7 +167,6 @@ function buildBoard() {
   isFirstClick = true;
   isPaused.value = false;
   isWon.value = false;
-  isNewBest.value = false;
   best.value = readSave(bestKey(level.value), 0);
 }
 
@@ -276,8 +274,7 @@ function win(origin: Point, startDelay: number) {
   }
   flagsPlaced.value = difficulty.value.mines;
 
-  isNewBest.value = !best.value || elapsed.value < best.value;
-  if (isNewBest.value) {
+  if (!best.value || elapsed.value < best.value) {
     best.value = Math.round(elapsed.value);
     writeSave(bestKey(level.value), best.value);
   }
@@ -390,9 +387,6 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
           <h2 class="menu-title outcome-title" :class="{ won: isWon }">
             {{ isWon ? 'You Win!' : 'Game Over' }}
           </h2>
-          <p v-if="isWon" class="outcome-detail">
-            {{ isNewBest ? 'New Best' : 'Time' }} · {{ formatTime(elapsed) }}
-          </p>
           <div class="overlay-actions">
             <button class="overlay-btn" type="button" @click="startGame(level)">Play Again</button>
             <button class="overlay-btn" type="button" @click="showStartScreen">Change Level</button>

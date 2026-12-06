@@ -40,7 +40,7 @@ const CAP_HEIGHT = 26;
 const BODY_WIDTH = PIPE_WIDTH - 6;
 const CITY_TILE_WIDTH = 720;
 const SHAKE_TICKS = 16;
-const RETRY_TICKS = 50;
+const RESULT_TICKS = 20;
 const HIGH_SCORE_KEY = 'flappy-bird-best-score';
 
 const CLOUDS = [
@@ -78,6 +78,7 @@ const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 const canvas = useTemplateRef('canvas');
 const isPaused = ref(false);
+const isOver = ref(false);
 const score = ref(0);
 const highScore = ref(readSave(HIGH_SCORE_KEY, 0));
 
@@ -110,6 +111,8 @@ function resetGame() {
   deathTimer = 0;
   shake = 0;
   groundOffset = 0;
+  status = 'start';
+  isOver.value = false;
 }
 
 function addPipe() {
@@ -346,19 +349,9 @@ function drawIdle() {
 
 function drawDead() {
   const flash = Math.max(0, 0.55 - deathTimer * 0.027);
-  if (flash > 0) {
-    ctx.fillStyle = `rgba(255, 255, 255, ${flash})`;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  }
-  if (deathTimer < 20) return;
-
-  drawText('GAME OVER', WIDTH / 2, GROUND_Y / 2 - 10, 32, '#ffffff', '#3a2a10');
-
-  if (deathTimer > RETRY_TICKS) {
-    ctx.globalAlpha = 0.7 + Math.sin(ticks * 0.07) * 0.3;
-    drawText('Tap to retry', WIDTH / 2, GROUND_Y / 2 + 36, 16, '#ffffff', '#3a2a10');
-    ctx.globalAlpha = 1;
-  }
+  if (flash <= 0) return;
+  ctx.fillStyle = `rgba(255, 255, 255, ${flash})`;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 function draw() {
@@ -410,6 +403,7 @@ function updatePlaying(dt: number) {
 
 function updateDead(dt: number) {
   deathTimer += dt;
+  isOver.value = deathTimer > RESULT_TICKS;
   cloudOffset += PIPE_SPEED * 0.04 * dt;
   bird.vy = Math.min(bird.vy + GRAVITY * 1.6 * dt, MAX_FALL);
   bird.y = Math.min(bird.y + bird.vy * dt, GROUND_Y - 13);
@@ -442,12 +436,7 @@ function togglePause() {
 function jump() {
   if (isPaused.value) return;
   if (status === 'start') status = 'playing';
-  if (status === 'playing') {
-    bird.vy = JUMP_VY;
-  } else if (deathTimer > RETRY_TICKS) {
-    resetGame();
-    status = 'start';
-  }
+  if (status === 'playing') bird.vy = JUMP_VY;
 }
 
 usePause(togglePause, () => isPaused.value);
@@ -469,7 +458,11 @@ onMounted(() => {
     <div class="game-wrapper">
       <div class="left-section">
         <canvas ref="canvas" @pointerdown="jump"></canvas>
-        <div v-if="isPaused" class="overlay-msg">
+        <div v-if="isOver" class="overlay-msg">
+          <h2 class="menu-title outcome-title">Game Over</h2>
+          <button class="overlay-btn" type="button" @click="resetGame">Play Again</button>
+        </div>
+        <div v-else-if="isPaused" class="overlay-msg">
           <h2 class="menu-title">Paused</h2>
         </div>
       </div>
