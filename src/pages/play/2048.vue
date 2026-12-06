@@ -232,22 +232,6 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
 </template>
 
 <style scoped>
-.score-box {
-  padding: 16px 10px;
-}
-
-.label {
-  margin-bottom: 4px;
-}
-
-.outcome-title {
-  color: #ff4757;
-}
-
-.outcome-title.won {
-  color: #2ed573;
-}
-
 .board {
   --cell: 110px;
   --gap: 12px;

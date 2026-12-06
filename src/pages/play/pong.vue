@@ -389,7 +389,7 @@ onBeforeUnmount(() => {
         </div>
         <div v-else-if="status === 'over'" class="overlay-msg">
           <h2 class="menu-title">Game Over</h2>
-          <div class="outcome">{{ outcome }}</div>
+          <p class="outcome-detail">{{ outcome }}</p>
           <button class="overlay-btn" type="button" @click="showStartScreen">Play Again</button>
         </div>
         <div v-else-if="isPaused" class="overlay-msg">
@@ -416,28 +416,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.left-section {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 724px;
-  height: 524px;
-}
-
 canvas {
   width: 700px;
   height: 500px;
-  background: #0d0d0d;
-  border-radius: 8px;
-  border: 1px solid #333333;
-  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
-}
-
-.outcome {
-  margin-bottom: 20px;
-  color: #94a3b8;
-  font-size: 14px;
-  text-transform: uppercase;
 }
 
 .score-box {

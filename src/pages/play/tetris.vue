@@ -203,7 +203,7 @@ const heldActions: Record<HeldAction, () => void> = {
   softDrop,
 };
 
-const loop = useRafFn(({ delta }) => update(delta), { immediate: false });
+const loop = useRafFn(({ delta }) => update(Math.min(delta, 50)), { immediate: false });
 const keys = useHeldKeys(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'], () => {
   for (const action of ['left', 'right', 'softDrop'] as const) {
     const down = isHeld(action);

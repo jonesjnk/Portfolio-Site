@@ -168,6 +168,27 @@ const isTouch = useMediaQuery('(pointer: coarse)');
   text-transform: uppercase;
 }
 
+.outcome-title {
+  color: #ff4757;
+}
+
+.outcome-title.won {
+  color: #2ed573;
+}
+
+.menu-title:has(+ .outcome-detail) {
+  margin-bottom: 8px;
+}
+
+.outcome-detail {
+  margin-bottom: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
 .overlay-btn {
   min-width: 128px;
   padding: 11px 22px;

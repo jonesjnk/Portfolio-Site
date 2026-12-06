@@ -457,27 +457,6 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
   font-size: 48px;
 }
 
-.outcome-title {
-  color: #ff4757;
-}
-
-.outcome-title.won {
-  color: #2ed573;
-}
-
-.outcome-title:has(+ .outcome-detail) {
-  margin-bottom: 8px;
-}
-
-.outcome-detail {
-  margin-bottom: 22px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #ffd700;
-}
-
 .board {
   padding: 10px;
   background: #0d0d0d;
@@ -494,11 +473,6 @@ onBeforeUnmount(() => clearTimeout(resultTimer));
   grid-auto-rows: var(--size);
   gap: 3px;
   cursor: pointer;
-}
-
-.grid:empty {
-  width: 493px;
-  height: 493px;
 }
 
 .grid.locked {

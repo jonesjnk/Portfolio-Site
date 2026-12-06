@@ -160,7 +160,7 @@ useGameKey(ALPHABET, (event) => guessLetter(event.key.toUpperCase()));
           <h2 class="menu-title outcome-title" :class="{ won: isWon }">
             {{ isWon ? 'You Win!' : 'Game Over' }}
           </h2>
-          <p class="outcome-word">{{ secretWord }}</p>
+          <p class="outcome-detail">{{ secretWord }}</p>
           <button class="overlay-btn" type="button" @click="resetGame">Play Again</button>
         </div>
       </div>
@@ -374,23 +374,6 @@ useGameKey(ALPHABET, (event) => guessLetter(event.key.toUpperCase()));
 .letter-slot.space {
   min-width: 12px;
   border-bottom: none;
-}
-
-.outcome-title {
-  margin-bottom: 6px;
-  color: #ff4757;
-}
-
-.outcome-title.won {
-  color: #2ed573;
-}
-
-.outcome-word {
-  margin: 0 0 24px;
-  color: #7c8ba1;
-  font-size: 11px;
-  letter-spacing: 0.27em;
-  text-transform: uppercase;
 }
 
 .right-section {
