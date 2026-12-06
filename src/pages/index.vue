@@ -337,7 +337,6 @@ const cueOpacity = computed(() =>
   -webkit-text-fill-color: transparent;
   background: linear-gradient(130deg, #80b5ff 0%, #6eeded 100%);
   background-clip: text;
-  user-select: text;
 }
 
 .snake-wrap {
