@@ -26,7 +26,7 @@ interface IdleResponse {
   needsReauth?: true;
 }
 
-export type NowPlayingResponse = PlayingResponse | IdleResponse;
+type NowPlayingResponse = PlayingResponse | IdleResponse;
 
 export interface Track {
   id: number;
@@ -40,12 +40,13 @@ export interface Track {
   playing: boolean;
 }
 
-const position = (track: Track) =>
+export const trackPosition = (track: Track) =>
   track.playing ? Date.now() - track.startedAt : track.progressMs;
 
 export function useNowPlaying() {
   const track = shallowRef<Track | null>(null);
   const isStale = ref(false);
+  const isLoaded = ref(false);
   const visibility = useDocumentVisibility();
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -64,7 +65,7 @@ export function useNowPlaying() {
       !isStale.value &&
       current.url === data.url &&
       current.playing === data.isPlaying &&
-      Math.abs(position(current) - data.progressMs) <= SEEK_TOLERANCE_MS;
+      Math.abs(trackPosition(current) - data.progressMs) <= SEEK_TOLERANCE_MS;
 
     isStale.value = false;
 
@@ -125,6 +126,7 @@ export function useNowPlaying() {
       hideTrack();
     }
 
+    isLoaded.value = true;
     schedule();
   }
 
@@ -143,5 +145,5 @@ export function useNowPlaying() {
     clearTimeout(graceTimer);
   });
 
-  return { track, isStale };
+  return { track, isStale, isLoaded };
 }

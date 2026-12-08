@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { useTimeout } from '@vueuse/core';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
 
-import { type Track, useNowPlaying } from '@/composables/useNowPlaying';
+import { type Track, trackPosition, useNowPlaying } from '@/composables/useNowPlaying';
 
 const MORPH_MS = 560;
 const MORPH_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -12,8 +13,10 @@ const PRELOAD_TIMEOUT_MS = 1500;
 const TINT_SAMPLE_SIZE = 16;
 const TINT_LIGHTNESS = 70;
 const SPIN_STOP_MS = 600;
+const REVEAL_TIMEOUT_MS = 1500;
 
-const { track, isStale } = useNowPlaying();
+const { track, isStale, isLoaded } = useNowPlaying();
+const isRevealTimedOut = useTimeout(REVEAL_TIMEOUT_MS);
 
 const pill = useTemplateRef('pill');
 const link = useTemplateRef('link');
@@ -23,12 +26,23 @@ const tint = ref<string | null>(null);
 const isSwapped = ref(false);
 const hasCoverError = ref(false);
 const isStopped = ref(true);
+const hasAppeared = ref(false);
 
 let changeToken = 0;
 let stopFrame = 0;
 
+const isRevealed = computed(
+  () => hasAppeared.value || isRevealTimedOut.value || (isLoaded.value && track.value === null),
+);
 const isFrozen = computed(() => isStale.value || !shown.value?.playing);
 const pillStyle = computed(() => (tint.value ? { '--tint': tint.value } : {}));
+const progressStyle = computed(
+  () =>
+    shown.value && {
+      '--duration': `${shown.value.durationMs}ms`,
+      '--delay': `${-trackPosition(shown.value)}ms`,
+    },
+);
 
 function readTint(image: HTMLImageElement) {
   const canvas = document.createElement('canvas');
@@ -147,24 +161,16 @@ async function morph(update: () => void) {
 async function switchTrack(next: Track) {
   const token = changeToken;
   const ready = preload(next.art);
-  const content = link.value;
-
-  if (!content) {
-    const nextTint = await ready;
-    if (token === changeToken) show(next, nextTint);
-    return;
-  }
-
-  const fadeOut = content.animate([{ opacity: 1 }, { opacity: 0 }], {
+  const fadeOut = link.value?.animate([{ opacity: 1 }, { opacity: 0 }], {
     duration: FADE_OUT_MS,
     easing: 'ease-in',
     fill: 'forwards',
   });
 
-  const [, nextTint] = await Promise.all([fadeOut.finished.catch(() => null), ready]);
+  const [, nextTint] = await Promise.all([fadeOut?.finished.catch(() => null), ready]);
 
   if (token !== changeToken) {
-    fadeOut.cancel();
+    fadeOut?.cancel();
     return;
   }
 
@@ -181,7 +187,14 @@ async function appear(next: Track) {
   const token = changeToken;
   const nextTint = await preload(next.art);
 
-  if (token === changeToken) await morph(() => show(next, nextTint));
+  if (token !== changeToken) return;
+
+  if (isRevealed.value) {
+    await morph(() => show(next, nextTint));
+  } else {
+    show(next, nextTint);
+    hasAppeared.value = true;
+  }
 }
 
 watch(
@@ -248,7 +261,12 @@ watch(
     <div
       ref="pill"
       class="pill"
-      :class="{ live: shown, paused: shown && !shown.playing, swapped: isSwapped }"
+      :class="{
+        live: shown,
+        paused: shown && !shown.playing,
+        swapped: isSwapped,
+        revealed: isRevealed,
+      }"
       :style="pillStyle"
     >
       <a
@@ -293,10 +311,7 @@ watch(
             :key="shown.id"
             class="pill-progress"
             :class="{ frozen: isFrozen }"
-            :style="{
-              '--duration': `${shown.durationMs}ms`,
-              '--delay': `${shown.startedAt - Date.now()}ms`,
-            }"
+            :style="progressStyle"
             aria-hidden="true"
           >
             <span class="pill-bar">
@@ -336,11 +351,17 @@ watch(
   background: rgba(58, 123, 213, 0.28);
   border-radius: 999px;
   border: 1px solid rgba(58, 123, 213, 0.44);
+  opacity: 0;
   pointer-events: auto;
   user-select: none;
   transition:
+    opacity 0.3s ease,
     background-color 0.2s ease,
     border-color 0.2s ease;
+}
+
+.pill.revealed {
+  opacity: 1;
 }
 
 .pill.live {
