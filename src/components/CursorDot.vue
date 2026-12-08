@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useEventListener, useRafFn } from '@vueuse/core';
-import { onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { Spring, type SpringConfig } from '@/lib/spring';
@@ -127,7 +127,7 @@ onMounted(() => {
   document.documentElement.dataset.cursor = 'dot';
 });
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
   delete document.documentElement.dataset.cursor;
 });
 </script>

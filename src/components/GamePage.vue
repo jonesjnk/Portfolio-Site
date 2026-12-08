@@ -25,7 +25,7 @@ const isTouch = useMediaQuery('(pointer: coarse)');
   flex-direction: column;
   align-items: center;
   width: 100%;
-  min-height: 85vh;
+  min-height: 85dvh;
   text-align: center;
   font-family: var(--font-satoshi);
   user-select: none;

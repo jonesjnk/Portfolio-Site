@@ -84,7 +84,6 @@ const status = ref<'start' | 'playing' | 'ending' | 'over'>('start');
 const level = ref<Level>('medium');
 const cells = shallowRef<Cell[]>([]);
 const isWon = ref(false);
-const isPaused = ref(false);
 const flagsPlaced = ref(0);
 const best = ref(0);
 const elapsed = ref(0);
@@ -100,6 +99,13 @@ let startedAt = 0;
 let resultTimer: ReturnType<typeof setTimeout> | undefined;
 
 const clock = useIntervalFn(() => (now.value = performance.now()), 250, { immediate: false });
+const isPaused = usePause(
+  () => status.value === 'playing',
+  (paused) => {
+    if (paused) stopTimer();
+    else if (!isFirstClick) startTimer();
+  },
+);
 
 const difficulty = computed(() => DIFFICULTIES[level.value]);
 const canPlay = computed(() => status.value === 'playing' && !isPaused.value);
@@ -323,15 +329,6 @@ function select(cell: Cell) {
   if (cell.isRevealed) chord(cell);
   else reveal(cell);
 }
-
-function togglePause() {
-  if (status.value !== 'playing') return;
-  isPaused.value = !isPaused.value;
-  if (isPaused.value) stopTimer();
-  else if (!isFirstClick) startTimer();
-}
-
-usePause(togglePause, () => isPaused.value);
 
 showStartScreen();
 

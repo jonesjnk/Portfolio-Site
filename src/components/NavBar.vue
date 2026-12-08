@@ -254,7 +254,7 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
   user-select: none;
 }
 
-.glass-btn:hover {
+.glass-btn:is(:hover, :focus-visible) {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.3);
@@ -277,7 +277,7 @@ const isActive = (path: string) => route.path === path || route.path.startsWith(
     transform 0.3s ease;
 }
 
-.nav-icon:hover {
+.nav-icon:is(:hover, :focus-visible) {
   opacity: 0.8;
   transform: translateY(-1px);
 }

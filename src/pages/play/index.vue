@@ -36,6 +36,7 @@ const games = [
           class="arcade-card-bottom"
           :style="{ '--game-color': game.color }"
           :to="game.path"
+          :aria-label="`Play ${game.name}`"
         >
           Play Now
           <ArrowIcon class="arcade-play-arrow" :stroke-width="2" />

@@ -38,7 +38,7 @@ function updateInput(event: Event) {
 }
 
 function submitWord() {
-  const word = wordInput.value.trim();
+  const word = wordInput.value.trim().replaceAll(/ +/gu, ' ');
   if (!word) return;
   secretWord.value = word;
   wordInput.value = '';

@@ -1,4 +1,5 @@
 import { useEventListener } from '@vueuse/core';
+import { ref } from 'vue';
 
 const hasModifier = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey;
 
@@ -11,15 +12,25 @@ export function useGameKey(keys: string[], handler: (event: KeyboardEvent) => vo
   });
 }
 
-export function usePause(togglePause: () => void, isPaused: () => boolean) {
+export function usePause(canPause: () => boolean, onChange: (isPaused: boolean) => void) {
+  const isPaused = ref(false);
+
+  const toggle = () => {
+    if (!canPause()) return;
+    isPaused.value = !isPaused.value;
+    onChange(isPaused.value);
+  };
+
   useGameKey(['Escape'], (event) => {
     event.preventDefault();
-    togglePause();
+    toggle();
   });
 
   useEventListener('blur', () => {
-    if (!isPaused()) togglePause();
+    if (!isPaused.value) toggle();
   });
+
+  return isPaused;
 }
 
 export function useHeldKeys(preventCodes: string[], onChange?: () => void) {

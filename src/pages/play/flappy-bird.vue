@@ -77,14 +77,12 @@ const BUILDINGS: Building[] = [
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 
 const canvas = useTemplateRef('canvas');
-const isPaused = ref(false);
-const isOver = ref(false);
+const status = ref<'start' | 'playing' | 'ending' | 'over'>('start');
 const score = ref(0);
 const highScore = ref(readSave(HIGH_SCORE_KEY, 0));
 
 let ctx: CanvasRenderingContext2D;
 let fontFamily = '';
-let status: 'start' | 'playing' | 'over' = 'start';
 let groundOffset = 0;
 let cityOffset = 0;
 let cloudOffset = 0;
@@ -102,6 +100,12 @@ const loop = useRafFn(
   },
   { immediate: false },
 );
+const isPaused = usePause(
+  () => status.value === 'playing',
+  (paused) => (paused ? loop.pause() : loop.resume()),
+);
+
+const isAlive = () => status.value === 'start' || status.value === 'playing';
 
 function resetGame() {
   bird = { x: 80, y: GROUND_Y / 2, vy: 0, angle: 0 };
@@ -110,9 +114,7 @@ function resetGame() {
   pipeDistance = 0;
   deathTimer = 0;
   shake = 0;
-  groundOffset = 0;
-  status = 'start';
-  isOver.value = false;
+  status.value = 'start';
 }
 
 function addPipe() {
@@ -291,7 +293,7 @@ function drawBird() {
   ctx.fill();
   ctx.stroke();
 
-  const wingY = status === 'over' ? 0 : Math.sin(ticks * 0.15) * 3.5;
+  const wingY = isAlive() ? Math.sin(ticks * 0.15) * 3.5 : 0;
   ctx.fillStyle = '#d98c10';
   ctx.strokeStyle = '#a06000';
   ctx.lineWidth = 1.5;
@@ -343,7 +345,7 @@ function drawBird() {
 
 function drawIdle() {
   ctx.globalAlpha = 0.8 + Math.sin(ticks * 0.05) * 0.2;
-  drawText('Tap or press SPACE', WIDTH / 2, GROUND_Y / 2 + 60, 16, '#ffffff', '#2a1a00');
+  drawText('Click or press Space', WIDTH / 2, GROUND_Y / 2 + 60, 16, '#ffffff', '#2a1a00');
   ctx.globalAlpha = 1;
 }
 
@@ -367,8 +369,8 @@ function draw() {
   drawBird();
   ctx.restore();
 
-  if (status === 'start') drawIdle();
-  if (status === 'over') drawDead();
+  if (status.value === 'start') drawIdle();
+  else if (!isAlive()) drawDead();
 }
 
 function updatePlaying(dt: number) {
@@ -397,13 +399,13 @@ function updatePlaying(dt: number) {
   pipes = pipes.filter((pipe) => pipe.x + PIPE_WIDTH > -10);
 
   if (!hitTest()) return;
-  status = 'over';
+  status.value = 'ending';
   shake = SHAKE_TICKS;
 }
 
 function updateDead(dt: number) {
   deathTimer += dt;
-  isOver.value = deathTimer > RESULT_TICKS;
+  if (status.value === 'ending' && deathTimer > RESULT_TICKS) status.value = 'over';
   cloudOffset += PIPE_SPEED * 0.04 * dt;
   bird.vy = Math.min(bird.vy + GRAVITY * 1.6 * dt, MAX_FALL);
   bird.y = Math.min(bird.y + bird.vy * dt, GROUND_Y - 13);
@@ -413,10 +415,10 @@ function update(dt: number) {
   ticks += dt;
   shake = Math.max(0, shake - dt);
 
-  if (status === 'start') {
+  if (status.value === 'start') {
     bird.y = GROUND_Y / 2 + Math.sin(ticks * 0.03) * 8;
     cloudOffset += 0.15 * dt;
-  } else if (status === 'playing') {
+  } else if (status.value === 'playing') {
     updatePlaying(dt);
   } else {
     updateDead(dt);
@@ -426,20 +428,12 @@ function update(dt: number) {
   bird.angle += (targetAngle - bird.angle) * (1 - 0.75 ** dt);
 }
 
-function togglePause() {
-  if (status !== 'playing') return;
-  isPaused.value = !isPaused.value;
-  if (isPaused.value) loop.pause();
-  else loop.resume();
-}
-
 function jump() {
   if (isPaused.value) return;
-  if (status === 'start') status = 'playing';
-  if (status === 'playing') bird.vy = JUMP_VY;
+  if (status.value === 'start') status.value = 'playing';
+  if (status.value === 'playing') bird.vy = JUMP_VY;
 }
 
-usePause(togglePause, () => isPaused.value);
 useGameKey([' ', 'ArrowUp'], (event) => {
   event.preventDefault();
   jump();
@@ -458,7 +452,7 @@ onMounted(() => {
     <div class="game-wrapper">
       <div class="left-section">
         <canvas ref="canvas" @pointerdown="jump"></canvas>
-        <div v-if="isOver" class="overlay-msg">
+        <div v-if="status === 'over'" class="overlay-msg">
           <h2 class="menu-title outcome-title">Game Over</h2>
           <button class="overlay-btn" type="button" @click="resetGame">Play Again</button>
         </div>
@@ -467,7 +461,7 @@ onMounted(() => {
         </div>
       </div>
       <div class="right-section">
-        <h1 class="game-title">Flappy<br />Bird</h1>
+        <h1 class="game-title">Flappy Bird</h1>
         <div class="info-box score-box">
           <div class="label score-label">Score</div>
           <div class="value score-value">{{ score }}</div>
@@ -486,11 +480,3 @@ onMounted(() => {
     </div>
   </GamePage>
 </template>
-
-<style scoped>
-canvas {
-  width: 360px;
-  height: 568px;
-  cursor: pointer;
-}
-</style>

@@ -27,6 +27,8 @@ interface Trail extends Point {
 const BLOCK_SIZE = 25;
 const ARENA_WIDTH = 12;
 const ARENA_HEIGHT = 20;
+const PREVIEW_BLOCKS = 4;
+const PREVIEW_SIZE = PREVIEW_BLOCKS * BLOCK_SIZE;
 const COLORS = ['', '#0dc2ff', '#3877ff', '#ff8e0d', '#ffe138', '#0dff72', '#ff0d72', '#f538ff'];
 const LOCK_DELAY_MS = 500;
 const MAX_LOCK_MOVES = 15;
@@ -169,7 +171,6 @@ const canvas = useTemplateRef('canvas');
 const nextCanvas = useTemplateRef('nextCanvas');
 const holdCanvas = useTemplateRef('holdCanvas');
 const status = ref<'playing' | 'over'>('playing');
-const isPaused = ref(false);
 const score = ref(0);
 const highScore = ref(readSave(HIGH_SCORE_KEY, 0));
 
@@ -204,6 +205,10 @@ const heldActions: Record<HeldAction, () => void> = {
 };
 
 const loop = useRafFn(({ delta }) => update(Math.min(delta, 50)), { immediate: false });
+const isPaused = usePause(
+  () => status.value === 'playing',
+  (paused) => (paused ? loop.pause() : loop.resume()),
+);
 const keys = useHeldKeys(['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space'], () => {
   for (const action of ['left', 'right', 'softDrop'] as const) {
     const down = isHeld(action);
@@ -239,11 +244,6 @@ function getGhostY() {
   return y - 1;
 }
 
-function drawBlock(target: CanvasRenderingContext2D, value: number, bx: number, by: number) {
-  target.fillStyle = COLORS[value] ?? '';
-  target.fillRect(bx, by, 1, 1);
-}
-
 function drawBevel(target: CanvasRenderingContext2D, bx: number, by: number) {
   target.fillStyle = 'rgba(255, 255, 255, 0.4)';
   target.fillRect(bx, by, 1, 0.15);
@@ -274,7 +274,8 @@ function drawMatrix(
         continue;
       }
 
-      drawBlock(target, value, bx, by);
+      target.fillStyle = COLORS[value] ?? '';
+      target.fillRect(bx, by, 1, 1);
 
       if (isLanded && target === ctx && matrix === player.matrix) {
         const alpha = 0.3 + 0.3 * Math.sin(animationTime * 0.0048);
@@ -288,9 +289,9 @@ function drawMatrix(
 }
 
 function drawPreview(target: CanvasRenderingContext2D, matrix: Matrix | null) {
-  target.clearRect(0, 0, 4, 4);
+  target.clearRect(0, 0, PREVIEW_BLOCKS, PREVIEW_BLOCKS);
   if (!matrix) return;
-  const offset = (4 - matrix.length) / 2;
+  const offset = (PREVIEW_BLOCKS - matrix.length) / 2;
   drawMatrix(matrix, { x: offset, y: offset }, target);
 }
 
@@ -515,13 +516,6 @@ function update(deltaTime: number) {
   draw();
 }
 
-function togglePause() {
-  if (status.value !== 'playing') return;
-  isPaused.value = !isPaused.value;
-  if (isPaused.value) loop.pause();
-  else loop.resume();
-}
-
 function resetGame() {
   loop.pause();
   animationTime = 0;
@@ -555,18 +549,21 @@ const whenPlaying = (action: () => void) => () => {
 };
 
 useGameKey(
-  ['ArrowUp'],
+  ['ArrowUp', 'x'],
   whenPlaying(() => playerRotate(1)),
+);
+useGameKey(
+  ['z'],
+  whenPlaying(() => playerRotate(-1)),
 );
 useGameKey([' '], whenPlaying(playerHardDrop));
 useGameKey(['c'], whenPlaying(playerHold));
-usePause(togglePause, () => isPaused.value);
 
 onMounted(() => {
   if (!canvas.value || !nextCanvas.value || !holdCanvas.value) return;
-  ctx = setupCanvas(canvas.value, 300, 500, BLOCK_SIZE);
-  nextCtx = setupCanvas(nextCanvas.value, 100, 100, BLOCK_SIZE);
-  holdCtx = setupCanvas(holdCanvas.value, 100, 100, BLOCK_SIZE);
+  ctx = setupCanvas(canvas.value, ARENA_WIDTH * BLOCK_SIZE, ARENA_HEIGHT * BLOCK_SIZE, BLOCK_SIZE);
+  nextCtx = setupCanvas(nextCanvas.value, PREVIEW_SIZE, PREVIEW_SIZE, BLOCK_SIZE);
+  holdCtx = setupCanvas(holdCanvas.value, PREVIEW_SIZE, PREVIEW_SIZE, BLOCK_SIZE);
   resetGame();
 });
 </script>
@@ -575,7 +572,7 @@ onMounted(() => {
   <GamePage>
     <div class="game-wrapper">
       <div class="left-section">
-        <canvas ref="canvas" class="game-canvas"></canvas>
+        <canvas ref="canvas"></canvas>
         <div v-if="status === 'over'" class="overlay-msg">
           <h2 class="menu-title outcome-title">Game Over</h2>
           <button class="overlay-btn" type="button" @click="resetGame">Play Again</button>
@@ -590,11 +587,11 @@ onMounted(() => {
         <div class="row">
           <div class="info-box">
             <div class="label">Next</div>
-            <canvas ref="nextCanvas" class="preview-canvas"></canvas>
+            <canvas ref="nextCanvas"></canvas>
           </div>
           <div class="info-box">
             <div class="label">Hold</div>
-            <canvas ref="holdCanvas" class="preview-canvas"></canvas>
+            <canvas ref="holdCanvas"></canvas>
           </div>
         </div>
         <div class="info-box score-box">
@@ -607,7 +604,8 @@ onMounted(() => {
         <GameControls
           :controls="[
             { action: 'Move', keys: ['←', '↓', '→'] },
-            { action: 'Rotate', keys: ['↑'] },
+            { action: 'Rotate', keys: ['↑', 'X'] },
+            { action: 'Rotate Left', keys: ['Z'] },
             { action: 'Hard Drop', keys: ['Space'] },
             { action: 'Hold', keys: ['C'] },
             { action: 'Pause', keys: ['Esc'] },
@@ -626,16 +624,5 @@ onMounted(() => {
 
 .score-box {
   aspect-ratio: auto;
-}
-
-.game-canvas {
-  width: 300px;
-  height: 500px;
-  background: #0d0d0d;
-}
-
-.preview-canvas {
-  width: 100px;
-  height: 100px;
 }
 </style>

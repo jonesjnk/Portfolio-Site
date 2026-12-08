@@ -232,7 +232,6 @@ onBeforeUnmount(() => dropAnimation?.cancel());
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
 }
 
 .game-title {
@@ -268,7 +267,6 @@ onBeforeUnmount(() => dropAnimation?.cancel());
   justify-content: center;
   width: 54px;
   height: 54px;
-  overflow: visible;
   background: rgba(255, 255, 255, 0.04);
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.05);

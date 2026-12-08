@@ -37,22 +37,22 @@ const PADDLE_WIDTH = 12;
 const PADDLE_HEIGHT = 85;
 const PADDLE_Y = (HEIGHT - PADDLE_HEIGHT) / 2;
 const BALL_RADIUS = 7;
+const BALL_SPEED = 4;
 const AI_SPEED = 5.7;
+const SERVE_DELAY_MS = 1000;
 const STEP_MS = 1000 / 60;
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 const canvas = useTemplateRef('canvas');
 const status = ref<'start' | 'playing' | 'over'>('start');
-const isPaused = ref(false);
-const outcome = ref('');
+const result = ref({ title: '', isWon: false });
 const scores = reactive<Record<Side, number>>({ left: 0, right: 0 });
 
 let ctx: CanvasRenderingContext2D;
 let audioCtx: AudioContext | undefined;
 let gameMode: Mode = 'cpu';
-let isResetting = false;
-let serveTimer: ReturnType<typeof setTimeout> | undefined;
+let serveCountdown = 0;
 let trail: { x: number; y: number }[] = [];
 let particles: Particle[] = [];
 let shakeFrames = 0;
@@ -60,9 +60,9 @@ let shakeIntensity = 0;
 
 const leftPaddle: Paddle = { x: 20, y: PADDLE_Y, speed: 10.5, flash: 0 };
 const rightPaddle: Paddle = { x: WIDTH - 20 - PADDLE_WIDTH, y: PADDLE_Y, speed: 10.5, flash: 0 };
-const ball = { x: WIDTH / 2, y: HEIGHT / 2, dx: 0, dy: 0, speed: 4, baseSpeed: 4 };
+const ball = { x: WIDTH / 2, y: HEIGHT / 2, dx: 0, dy: 0, speed: BALL_SPEED };
 
-const keys = useHeldKeys(['ArrowUp', 'ArrowDown', 'Space']);
+const keys = useHeldKeys(['ArrowUp', 'ArrowDown']);
 const isHeld = (name: string) => !keys.isModifierDown() && keys.isDown(name);
 
 const loop = useRafFn(
@@ -73,14 +73,15 @@ const loop = useRafFn(
   { immediate: false },
 );
 
+const isPaused = usePause(
+  () => status.value === 'playing',
+  (paused) => (paused ? loop.pause() : loop.resume()),
+);
+
 function serveBall() {
-  clearTimeout(serveTimer);
-  serveTimer = setTimeout(() => {
-    isResetting = false;
-    const dir = Math.random() > 0.5 ? 1 : -1;
-    ball.dx = dir * ball.speed;
-    ball.dy = (Math.random() * 2 - 1) * ball.speed * 0.5;
-  }, 1000);
+  const dir = Math.random() > 0.5 ? 1 : -1;
+  ball.dx = dir * ball.speed;
+  ball.dy = (Math.random() * 2 - 1) * ball.speed * 0.5;
 }
 
 function getAudioCtx() {
@@ -215,19 +216,17 @@ function resetMatch() {
 function resetPositions() {
   ball.x = WIDTH / 2;
   ball.y = HEIGHT / 2;
-  ball.speed = ball.baseSpeed;
+  ball.speed = BALL_SPEED;
   ball.dx = 0;
   ball.dy = 0;
   leftPaddle.y = PADDLE_Y;
   rightPaddle.y = PADDLE_Y;
   trail = [];
-  isResetting = true;
-  serveBall();
+  serveCountdown = SERVE_DELAY_MS;
 }
 
 function showStartScreen() {
   status.value = 'start';
-  clearTimeout(serveTimer);
   loop.pause();
   resetMatch();
   drawField();
@@ -243,13 +242,6 @@ function startGame(mode: Mode) {
   loop.resume();
 }
 
-function togglePause() {
-  if (status.value !== 'playing') return;
-  isPaused.value = !isPaused.value;
-  if (isPaused.value) loop.pause();
-  else loop.resume();
-}
-
 function checkWin() {
   if (scores.left < WIN_SCORE && scores.right < WIN_SCORE) {
     resetPositions();
@@ -258,8 +250,10 @@ function checkWin() {
   status.value = 'over';
   loop.pause();
   const rightWon = scores.right >= WIN_SCORE;
-  if (gameMode === 'cpu') outcome.value = rightWon ? 'You Win!' : 'Computer Wins!';
-  else outcome.value = rightWon ? 'Right Player Wins!' : 'Left Player Wins!';
+  result.value =
+    gameMode === 'cpu'
+      ? { title: rightWon ? 'You Win!' : 'Game Over', isWon: rightWon }
+      : { title: `${rightWon ? 'Right' : 'Left'} Player Wins!`, isWon: true };
 }
 
 function updatePaddles(dt: number) {
@@ -346,7 +340,10 @@ function update(dt: number) {
   if (rightPaddle.flash > 0) rightPaddle.flash -= dt;
   if (shakeFrames > 0) shakeFrames -= dt;
 
-  if (!isResetting) {
+  if (serveCountdown > 0) {
+    serveCountdown -= dt * STEP_MS;
+    if (serveCountdown <= 0) serveBall();
+  } else {
     trail.push({ x: ball.x, y: ball.y });
     if (trail.length > 10) trail.shift();
 
@@ -361,8 +358,6 @@ function update(dt: number) {
   updateParticles(dt);
 }
 
-usePause(togglePause, () => isPaused.value);
-
 onMounted(() => {
   if (!canvas.value) return;
   ctx = setupCanvas(canvas.value, WIDTH, HEIGHT);
@@ -370,7 +365,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  clearTimeout(serveTimer);
   if (audioCtx?.state !== 'closed') audioCtx?.close();
 });
 </script>
@@ -388,8 +382,10 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div v-else-if="status === 'over'" class="overlay-msg">
-          <h2 class="menu-title outcome-title">Game Over</h2>
-          <p class="outcome-detail">{{ outcome }}</p>
+          <h2 class="menu-title outcome-title" :class="{ won: result.isWon }">
+            {{ result.title }}
+          </h2>
+          <p class="outcome-detail">{{ scores.left }} - {{ scores.right }}</p>
           <button class="overlay-btn" type="button" @click="showStartScreen">Play Again</button>
         </div>
         <div v-else-if="isPaused" class="overlay-msg">
@@ -416,11 +412,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-canvas {
-  width: 700px;
-  height: 500px;
-}
-
 .score-box {
   min-height: 100px;
 }

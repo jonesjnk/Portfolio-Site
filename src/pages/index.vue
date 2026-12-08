@@ -335,7 +335,7 @@ const cueOpacity = computed(() =>
   font-size: clamp(36px, 6vw, 56px);
   line-height: 1;
   text-align: center;
-  -webkit-text-fill-color: transparent;
+  color: transparent;
   background: linear-gradient(130deg, #80b5ff 0%, #6eeded 100%);
   background-clip: text;
 }
@@ -476,7 +476,7 @@ const cueOpacity = computed(() =>
     transform 0.25s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.social-row:hover {
+.social-row:is(:hover, :focus-visible) {
   background: rgba(255, 255, 255, 0.045);
   border-color: rgba(135, 206, 250, 0.2);
   transform: translateX(4px);
@@ -499,7 +499,7 @@ const cueOpacity = computed(() =>
   stroke-linejoin: round;
 }
 
-.social-row:hover .social-row-icon {
+.social-row:is(:hover, :focus-visible) .social-row-icon {
   color: #87cefa;
 }
 
@@ -512,7 +512,7 @@ const cueOpacity = computed(() =>
   user-select: none;
 }
 
-.social-row:hover .social-row-label {
+.social-row:is(:hover, :focus-visible) .social-row-label {
   color: #f1f5f9;
 }
 
@@ -543,7 +543,7 @@ const cueOpacity = computed(() =>
     color 0.3s ease;
 }
 
-.social-row:hover .social-row-arrow {
+.social-row:is(:hover, :focus-visible) .social-row-arrow {
   width: 16px;
   margin-left: 0;
   color: #87cefa;
@@ -633,6 +633,7 @@ const cueOpacity = computed(() =>
     gap: 10px;
     padding: 10px 12px;
   }
+
   .social-row-label {
     text-align: left;
   }

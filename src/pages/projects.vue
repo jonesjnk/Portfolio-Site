@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useResizeObserver } from '@vueuse/core';
-import { nextTick, onScopeDispose, shallowRef, useTemplateRef } from 'vue';
+import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue';
 
 import ArrowIcon from '@/components/ArrowIcon.vue';
 
@@ -29,12 +29,12 @@ const projects = [
   },
   {
     name: 'DesQTA',
-    description: 'A port of the SEQTA website and BetterSEQTA+ interface to native desktop',
+    description: 'A port of the SEQTA website and BetterSEQTA+ interface to native desktop.',
     repo: 'BetterSEQTA/DesQTA',
   },
   {
     name: 'Portfolio Site',
-    description: 'This very site - my home for projects, experiments, and games.',
+    description: 'This very site — my home for projects, experiments, and games.',
     repo: 'jonesjnk/Portfolio-Site',
   },
   {
@@ -105,7 +105,7 @@ useResizeObserver(panel, () => {
   if (isShown && target !== null) glider.value = measure(target, 'snap');
 });
 
-onScopeDispose(() => clearTimeout(leaveTimer));
+onBeforeUnmount(() => clearTimeout(leaveTimer));
 </script>
 
 <template>
