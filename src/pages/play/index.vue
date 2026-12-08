@@ -80,6 +80,7 @@ const games = [
 
 .arcade-icon {
   display: inline-block;
+  font-size: 40px;
   user-select: none;
   transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -97,10 +98,6 @@ const games = [
   justify-content: center;
   gap: 8px;
   padding: 12px;
-}
-
-.arcade-icon {
-  font-size: 40px;
 }
 
 .arcade-name {
