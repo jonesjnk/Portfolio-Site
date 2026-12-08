@@ -353,6 +353,8 @@ const cueOpacity = computed(() =>
   height: auto;
   filter: drop-shadow(0 16px 30px rgba(3, 6, 16, 0.5));
   opacity: 0.95;
+  pointer-events: none;
+  user-select: none;
 }
 
 .scroll-cue {
